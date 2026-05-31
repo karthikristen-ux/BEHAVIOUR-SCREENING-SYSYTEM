@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroScreen — Behavioral Screening System</title>
+  <meta name="description" content="Professional behavioral screening dashboard with gamified assessment, real-time webcam monitoring, and ESP32 hardware glove integration.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/webgazer@3.5.3/dist/webgazer.js" defer></script>
+
+</head>
+
+<body>
+
+  <!-- ======================== -->
+  <!-- TOP NAVIGATION BAR      -->
+  <!-- ======================== -->
+
+  <nav id="navbar">
+    <div class="nav-brand">
+      <span class="nav-logo">🧠</span>
+      <div>
+        <h1 class="nav-title">NeuroScreen</h1>
+        <p class="nav-subtitle">Behavioral Screening System</p>
+      </div>
+    </div>
+
+    <div class="nav-controls">
+      <!-- Mode Toggle -->
+      <div class="mode-toggle-container" id="modeToggleContainer">
+        <span class="mode-label" id="modeLabelSW">💻 Software</span>
+        <label class="mode-toggle">
+          <input type="checkbox" id="modeToggle" onchange="toggleMode()">
+          <span class="toggle-slider"></span>
+        </label>
+        <span class="mode-label" id="modeLabelHW">🧤 Hardware</span>
+      </div>
+
+      <!-- Connection Status -->
+      <div class="connection-status" id="connectionStatus">
+        <span class="status-dot disconnected" id="statusDot"></span>
+        <span class="status-text" id="statusText">ESP32 Disconnected</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ======================== -->
+  <!-- CHILD INFORMATION FORM  -->
+  <!-- ======================== -->
+
+  <section class="info-card" id="infoCard">
+    <div class="info-card-header" onclick="toggleInfoCard()">
+      <h2>👤 Child Information</h2>
+      <span class="info-card-toggle" id="infoCardToggle">▼</span>
+    </div>
+    <div class="info-card-body" id="infoCardBody">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="childName">Full Name</label>
+          <input type="text" id="childName" placeholder="Enter child's name">
+        </div>
+        <div class="form-group">
+          <label for="childAge">Age</label>
+          <input type="number" id="childAge" placeholder="Years" min="1" max="18">
+        </div>
+        <div class="form-group">
+          <label for="childGender">Gender</label>
+          <select id="childGender">
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="recipientEmail">Report Email</label>
+          <input type="email" id="recipientEmail" placeholder="email@example.com" value="karthikeyant1885@gmail.com">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== -->
+  <!-- LEVEL SELECTOR           -->
+  <!-- ======================== -->
+
+  <section class="level-selector" id="levelSelector">
+    <div class="level-card" id="levelCard1" onclick="selectLevel(1)">
+      <div class="level-icon">🟢</div>
+      <div class="level-info">
+        <h3>Level 1 — Focus</h3>
+        <p>Slow targets • Large zone • 30 seconds</p>
+        <span class="level-desc">Tests basic visual attention</span>
+      </div>
+      <div class="level-status" id="levelStatus1">
+        <span class="level-badge selected">Selected</span>
+      </div>
+    </div>
+    <div class="level-card locked" id="levelCard2" onclick="selectLevel(2)">
+      <div class="level-icon">🟡</div>
+      <div class="level-info">
+        <h3>Level 2 — Track</h3>
+        <p>Medium speed • Smaller zone • 25 seconds</p>
+        <span class="level-desc">Tests sustained tracking ability</span>
+      </div>
+      <div class="level-status" id="levelStatus2">
+        <span class="level-badge locked">🔒 Locked</span>
+      </div>
+    </div>
+    <div class="level-card locked" id="levelCard3" onclick="selectLevel(3)">
+      <div class="level-icon">🔴</div>
+      <div class="level-info">
+        <h3>Level 3 — React</h3>
+        <p>Fast targets • Small zone • 20 seconds</p>
+        <span class="level-desc">Tests rapid motor response</span>
+      </div>
+      <div class="level-status" id="levelStatus3">
+        <span class="level-badge locked">🔒 Locked</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== -->
+  <!-- MAIN DASHBOARD           -->
+  <!-- ======================== -->
+
+  <main class="dashboard">
+
+    <!-- Column 1: Game Arena -->
+    <div class="panel game-panel">
+      <div class="panel-header">
+        <h2>🎮 Game Arena</h2>
+        <div class="panel-header-right">
+          <span class="level-indicator" id="levelIndicator">Level 1</span>
+          <span class="badge" id="gameBadge">Ready</span>
+        </div>
+      </div>
+      <div id="gameArea">
+        <div id="targetCircle">
+          <div class="target-inner"></div>
+          <div class="target-cross-h"></div>
+          <div class="target-cross-v"></div>
+        </div>
+      </div>
+      <div class="game-actions">
+        <button class="btn btn-primary btn-lg" id="btnStart" onclick="startGame()">
+          ▶ Start Game
+        </button>
+        <button class="btn btn-accent" id="btnShoot" onclick="shoot()" disabled>
+          🎯 Shoot
+        </button>
+      </div>
+    </div>
+
+    <!-- Column 2: Webcam Feed -->
+    <div class="panel webcam-panel">
+      <div class="panel-header">
+        <h2>📹 Live Camera</h2>
+        <span class="badge badge-live" id="cameraBadge">● LIVE</span>
+      </div>
+      <div class="webcam-container" id="webcamContainer">
+        <video id="camera" autoplay playsinline muted></video>
+        <canvas id="gazeCanvas"></canvas>
+        <div class="gaze-dot" id="gazeDot"></div>
+        <div class="webcam-overlay" id="webcamOverlay">
+          <span>📷 Click to enable camera</span>
+        </div>
+      </div>
+      <div class="eye-tracking-toggle">
+        <label class="toggle-inline">
+          <input type="checkbox" id="eyeTrackToggle" onchange="toggleEyeTracking()">
+          <span class="toggle-slider-sm"></span>
+        </label>
+        <span class="toggle-text">👁️ Eye Tracking</span>
+        <span class="eye-status" id="eyeStatus">Off</span>
+      </div>
+    </div>
+
+    <!-- Column 3: Live Stats -->
+    <div class="panel stats-panel">
+      <div class="panel-header">
+        <h2>📊 Live Stats</h2>
+      </div>
+
+      <!-- Score -->
+      <div class="stat-card stat-score">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-info">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="score">0</span>
+        </div>
+      </div>
+
+      <!-- Accuracy Gauge -->
+      <div class="gauge-container">
+        <svg class="gauge-svg" viewBox="0 0 120 120">
+          <circle class="gauge-bg" cx="60" cy="60" r="52" />
+          <circle class="gauge-fill" id="gaugeFill" cx="60" cy="60" r="52" />
+          <text class="gauge-text" x="60" y="56" id="gaugeText">0%</text>
+          <text class="gauge-label" x="60" y="72">Accuracy</text>
+        </svg>
+      </div>
+
+      <!-- Shots/Hits -->
+      <div class="stat-row">
+        <div class="stat-mini">
+          <span class="stat-mini-value" id="shotsCount">0</span>
+          <span class="stat-mini-label">Shots</span>
+        </div>
+        <div class="stat-mini">
+          <span class="stat-mini-value stat-hits" id="hitsCount">0</span>
+          <span class="stat-mini-label">Hits</span>
+        </div>
+        <div class="stat-mini">
+          <span class="stat-mini-value stat-misses" id="missesCount">0</span>
+          <span class="stat-mini-label">Misses</span>
+        </div>
+      </div>
+
+      <!-- Timer -->
+      <div class="timer-container">
+        <div class="timer-header">
+          <span class="timer-label">⏱ Time Remaining</span>
+          <span class="timer-value" id="timer">30s</span>
+        </div>
+        <div class="timer-bar">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ======================== -->
+  <!-- CHARTS + HEATMAP ROW     -->
+  <!-- ======================== -->
+
+  <section class="charts-row">
+
+    <div class="panel chart-panel">
+      <div class="panel-header">
+        <h2>📈 Accuracy Over Time</h2>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="accuracyChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel chart-panel">
+      <div class="panel-header">
+        <h2>📊 User vs Typical</h2>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="compareChart"></canvas>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ======================== -->
+  <!-- EYE TRACKING HEATMAP     -->
+  <!-- ======================== -->
+
+  <section class="heatmap-section" id="heatmapSection">
+    <div class="panel heatmap-panel">
+      <div class="panel-header">
+        <h2>👁️ Attention Heatmap</h2>
+        <span class="badge" id="heatmapBadge">0 gaze points</span>
+      </div>
+      <div class="heatmap-wrapper">
+        <canvas id="heatmapCanvas" width="800" height="400"></canvas>
+        <div class="heatmap-legend">
+          <span class="legend-label">Low Attention</span>
+          <div class="legend-bar"></div>
+          <span class="legend-label">High Attention</span>
+        </div>
+      </div>
+      <p class="heatmap-note">This heatmap shows where the child focused their gaze during the game session. Brighter areas indicate more sustained attention.</p>
+    </div>
+  </section>
+
+  <!-- ======================== -->
+  <!-- LEVEL RESULTS ROW        -->
+  <!-- ======================== -->
+
+  <section class="level-results-row" id="levelResultsRow" style="display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>🏆 Level Performance Summary</h2>
+      </div>
+      <div class="level-results-grid" id="levelResultsGrid"></div>
+    </div>
+  </section>
+
+  <!-- ======================== -->
+  <!-- STATUS BAR               -->
+  <!-- ======================== -->
+
+  <footer class="status-bar">
+    <div class="status-bar-left">
+      <span id="footerStatus">Ready — Enter child information and start the game</span>
+    </div>
+    <div class="status-bar-right">
+      <button class="btn btn-outline" id="btnReport" onclick="viewReport()">
+        📄 View Report
+      </button>
+    </div>
+  </footer>
+
+  <!-- ======================== -->
+  <!-- TOAST / BEND FLASH       -->
+  <!-- ======================== -->
+
+  <div class="toast-container" id="toastContainer"></div>
+  <div class="bend-flash" id="bendFlash">🧤 BEND DETECTED</div>
+
+  <!-- ======================== -->
+  <!-- RESULTS MODAL            -->
+  <!-- ======================== -->
+
+  <div class="modal-overlay" id="resultsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">🏁 Level Complete</h2>
+      </div>
+      <div class="modal-body">
+        <div class="result-grid">
+          <div class="result-item">
+            <span class="result-value" id="resultScore">0</span>
+            <span class="result-label">Score</span>
+          </div>
+          <div class="result-item">
+            <span class="result-value" id="resultAccuracy">0%</span>
+            <span class="result-label">Accuracy</span>
+          </div>
+          <div class="result-item">
+            <span class="result-value" id="resultShots">0</span>
+            <span class="result-label">Total Shots</span>
+          </div>
+          <div class="result-item">
+            <span class="result-value" id="resultHits">0</span>
+            <span class="result-label">Hits</span>
+          </div>
+        </div>
+        <div class="result-risk" id="resultRisk">
+          <span class="risk-badge" id="riskBadge">Low</span>
+          <p class="risk-text" id="riskText">Loading assessment...</p>
+        </div>
+        <p class="result-email-notice" id="emailNotice">
+          📧 Report is being sent to <strong id="emailTarget">—</strong>
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="closeModal()">✕ Close</button>
+        <button class="btn btn-accent" id="btnNextLevel" onclick="startNextLevel()" style="display:none;">
+          ➡️ Next Level
+        </button>
+        <button class="btn btn-outline" onclick="viewReport()">📄 View Report</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+
+</body>
+</html>
